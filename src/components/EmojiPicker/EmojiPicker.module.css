@@ -1,0 +1,51 @@
+.popover {
+  position: absolute;
+  right: var(--space-6);
+  bottom: calc(100% - var(--space-2));
+  z-index: 10;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: rise 140ms ease-out;
+}
+
+/* Align the library's theme with our design tokens */
+.popover :global(.EmojiPickerReact) {
+  --epr-highlight-color: var(--color-primary);
+  --epr-hover-bg-color: var(--color-primary-soft);
+  --epr-focus-bg-color: var(--color-primary-soft);
+  --epr-search-input-bg-color: var(--color-surface-muted);
+  --epr-category-label-bg-color: rgb(255 255 255 / 0.95);
+  border-color: var(--color-border);
+  font-family: var(--font-sans);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  width: 340px;
+  height: 380px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 480px) {
+  .popover {
+    right: var(--space-2);
+    left: var(--space-2);
+  }
+
+  .popover :global(.EmojiPickerReact),
+  .loading {
+    width: 100% !important;
+  }
+}
