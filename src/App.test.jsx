@@ -25,4 +25,14 @@ describe('App', () => {
     const author = USERS.find((user) => within(item).queryByText(user))
     expect(author).toBeDefined()
   })
+
+  it('increments the like count on each click', async () => {
+    render(<App />)
+    await sendMessage('Like me')
+
+    const likeButton = screen.getByRole('button', { name: /like message from/i })
+    await userEvent.click(likeButton)
+    await userEvent.click(likeButton)
+    expect(likeButton).toHaveAccessibleName(/2 likes$/)
+  })
 })

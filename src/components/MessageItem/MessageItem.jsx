@@ -1,10 +1,11 @@
 import { memo } from 'react'
 import { formatFullDate, formatTime } from '../../utils/formatTime'
 import { Avatar } from '../Avatar'
+import { LikeButton } from '../LikeButton'
 import styles from './MessageItem.module.css'
 
-function MessageItemComponent({ message, grouped = false }) {
-  const { user, text, createdAt } = message
+function MessageItemComponent({ message, grouped = false, onLike }) {
+  const { id, user, text, createdAt, likes } = message
   const time = formatTime(createdAt)
   const isoDate = new Date(createdAt).toISOString()
 
@@ -41,6 +42,14 @@ function MessageItemComponent({ message, grouped = false }) {
           {grouped && <span className="visually-hidden">{user}: </span>}
           {text}
         </p>
+      </div>
+
+      <div className={styles.actions}>
+        <LikeButton
+          count={likes}
+          onLike={() => onLike(id)}
+          label={`Like message from ${user}`}
+        />
       </div>
     </li>
   )
