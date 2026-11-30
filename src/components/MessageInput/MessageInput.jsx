@@ -2,8 +2,10 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { MAX_MESSAGE_LENGTH } from '../../constants/chat'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { insertAtCursor } from '../../utils/insertAtCursor'
+import { filterUsers, getMentionQuery, mentionOptionId } from '../../utils/mentions'
 import { EmojiPicker } from '../EmojiPicker'
-import { SendIcon, SmileIcon } from '../icons'
+import { AtIcon, SendIcon, SmileIcon } from '../icons'
+import { MentionList } from '../MentionList'
 import styles from './MessageInput.module.css'
 
 const COUNTER_THRESHOLD = 0.8
@@ -11,6 +13,9 @@ const COUNTER_THRESHOLD = 0.8
 export function MessageInput({ onSend, channel }) {
   const [value, setValue] = useState('')
   const [isEmojiOpen, setEmojiOpen] = useState(false)
+  const [mention, setMention] = useState(null) // { query, start } | null
+  const [activeIndex, setActiveIndex] = useState(0)
+
   const textareaRef = useRef(null)
   const emojiAreaRef = useRef(null)
   const pendingCaret = useRef(null)
@@ -19,9 +24,13 @@ export function MessageInput({ onSend, channel }) {
   const inputId = `${id}-input`
   const hintId = `${id}-hint`
   const emojiPickerId = `${id}-emoji`
+  const mentionListId = `${id}-mentions`
 
   const canSend = value.trim().length > 0
   const showCounter = value.length >= MAX_MESSAGE_LENGTH * COUNTER_THRESHOLD
+  const mentionMatches = mention ? filterUsers(mention.query) : []
+  const isMentionOpen = mentionMatches.length > 0
+  const safeActiveIndex = Math.min(activeIndex, mentionMatches.length - 1)
 
   // Restore the caret after a programmatic insert (emoji, mention).
   useLayoutEffect(() => {
@@ -39,15 +48,44 @@ export function MessageInput({ onSend, channel }) {
     isEmojiOpen,
   )
 
-  const insertText = (text) => {
-    const textarea = textareaRef.current
-    const start = textarea?.selectionStart ?? value.length
-    const end = textarea?.selectionEnd ?? value.length
+  const syncMention = (text, caret) => {
+    const next = getMentionQuery(text, caret)
+    if (next?.query !== mention?.query) setActiveIndex(0)
+    setMention(next)
+  }
+
+  const replaceRange = (text, start, end) => {
     const next = insertAtCursor(value, text, start, end)
-    if (next.value.length > MAX_MESSAGE_LENGTH) return
+    if (next.value.length > MAX_MESSAGE_LENGTH) return null
 
     pendingCaret.current = next.caret
     setValue(next.value)
+    return next
+  }
+
+  const getSelection = () => ({
+    start: textareaRef.current?.selectionStart ?? value.length,
+    end: textareaRef.current?.selectionEnd ?? value.length,
+  })
+
+  const insertEmoji = (emoji) => {
+    const { start, end } = getSelection()
+    replaceRange(emoji, start, end)
+  }
+
+  const selectMention = (user) => {
+    const { end } = getSelection()
+    replaceRange(`@${user} `, mention.start, end)
+    setMention(null)
+    textareaRef.current?.focus()
+  }
+
+  const startMention = () => {
+    const { start, end } = getSelection()
+    const needsSpace = start > 0 && !/\s/.test(value[start - 1])
+    const next = replaceRange(needsSpace ? ' @' : '@', start, end)
+    if (next) syncMention(next.value, next.caret)
+    textareaRef.current?.focus()
   }
 
   const submit = () => {
@@ -55,6 +93,7 @@ export function MessageInput({ onSend, channel }) {
     if (onSend(value)) {
       setValue('')
       setEmojiOpen(false)
+      setMention(null)
     }
     textareaRef.current?.focus()
   }
@@ -64,8 +103,45 @@ export function MessageInput({ onSend, channel }) {
     submit()
   }
 
+  const handleChange = (event) => {
+    setValue(event.target.value)
+    syncMention(event.target.value, event.target.selectionStart)
+  }
+
+  const handleSelect = (event) => {
+    syncMention(event.currentTarget.value, event.currentTarget.selectionStart)
+  }
+
   const handleKeyDown = (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing) return
+
+    if (isMentionOpen) {
+      const count = mentionMatches.length
+      switch (event.key) {
+        case 'ArrowDown':
+          event.preventDefault()
+          setActiveIndex((safeActiveIndex + 1) % count)
+          return
+        case 'ArrowUp':
+          event.preventDefault()
+          setActiveIndex((safeActiveIndex - 1 + count) % count)
+          return
+        case 'Enter':
+        case 'Tab':
+          event.preventDefault()
+          selectMention(mentionMatches[safeActiveIndex])
+          return
+        case 'Escape':
+          event.preventDefault()
+          event.stopPropagation()
+          setMention(null)
+          return
+        default:
+          break
+      }
+    }
+
+    if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       submit()
     }
@@ -73,6 +149,16 @@ export function MessageInput({ onSend, channel }) {
 
   return (
     <form className={styles.composer} onSubmit={handleSubmit}>
+      {isMentionOpen && (
+        <MentionList
+          id={mentionListId}
+          users={mentionMatches}
+          activeIndex={safeActiveIndex}
+          onSelect={selectMention}
+          onHover={setActiveIndex}
+        />
+      )}
+
       <div className={styles.field}>
         <label htmlFor={inputId} className="visually-hidden">
           Message #{channel}
@@ -82,16 +168,35 @@ export function MessageInput({ onSend, channel }) {
           ref={textareaRef}
           className={styles.textarea}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={handleChange}
+          onSelect={handleSelect}
           onKeyDown={handleKeyDown}
+          onBlur={() => setMention(null)}
           placeholder={`Message #${channel}`}
           maxLength={MAX_MESSAGE_LENGTH}
           rows={1}
           aria-describedby={hintId}
+          aria-autocomplete="list"
+          aria-controls={isMentionOpen ? mentionListId : undefined}
+          aria-activedescendant={
+            isMentionOpen
+              ? mentionOptionId(mentionListId, mentionMatches[safeActiveIndex])
+              : undefined
+          }
           autoFocus
         />
 
         <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.iconButton}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={startMention}
+            aria-label="Mention someone"
+          >
+            <AtIcon />
+          </button>
+
           <div ref={emojiAreaRef} className={styles.emojiArea}>
             <button
               type="button"
@@ -104,7 +209,7 @@ export function MessageInput({ onSend, channel }) {
             >
               <SmileIcon />
             </button>
-            {isEmojiOpen && <EmojiPicker id={emojiPickerId} onSelect={insertText} />}
+            {isEmojiOpen && <EmojiPicker id={emojiPickerId} onSelect={insertEmoji} />}
           </div>
 
           <button
@@ -120,7 +225,8 @@ export function MessageInput({ onSend, channel }) {
 
       <div className={styles.meta}>
         <p id={hintId} className={styles.hint}>
-          <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line
+          <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line ·{' '}
+          <kbd>@</kbd> to mention
         </p>
         {showCounter && (
           <span className={styles.counter} aria-live="polite">

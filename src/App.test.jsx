@@ -26,6 +26,14 @@ describe('App', () => {
     expect(author).toBeDefined()
   })
 
+  it('highlights mentions of known users in sent messages', async () => {
+    render(<App />)
+    await sendMessage('ping @Dean{Escape}')
+
+    const log = screen.getByRole('log', { name: /messages/i })
+    expect(within(log).getByText('@Dean')).toHaveAttribute('data-mention', 'Dean')
+  })
+
   it('increments the like count on each click', async () => {
     render(<App />)
     await sendMessage('Like me')

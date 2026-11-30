@@ -60,6 +60,53 @@ describe('MessageInput', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows matching users after "@" and completes with Enter without sending', async () => {
+    const { input, onSend } = setup()
+    await userEvent.type(input, 'hey @ca')
+
+    const list = screen.getByRole('listbox', { name: /mention a member/i })
+    expect(list).toHaveTextContent('Carol')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+
+    await userEvent.keyboard('{Enter}')
+    expect(input).toHaveValue('hey @Carol ')
+    expect(onSend).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('navigates suggestions with the arrow keys', async () => {
+    const { input } = setup()
+    await userEvent.type(input, '@')
+    expect(screen.getAllByRole('option')).toHaveLength(5)
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+    expect(screen.getByRole('option', { name: 'Bob' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await userEvent.keyboard('{Tab}')
+    expect(input).toHaveValue('@Bob ')
+  })
+
+  it('closes suggestions on Escape and picks with the mouse', async () => {
+    const { input } = setup()
+    await userEvent.type(input, '@')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await userEvent.type(input, 'E')
+    await userEvent.click(screen.getByRole('option', { name: 'Elin' }))
+    expect(input).toHaveValue('@Elin ')
+  })
+
+  it('opens the member list from the @ button', async () => {
+    const { input } = setup()
+    await userEvent.type(input, 'hi')
+    await userEvent.click(screen.getByRole('button', { name: /mention someone/i }))
+    expect(input).toHaveValue('hi @')
+    expect(screen.getAllByRole('option')).toHaveLength(5)
+  })
+
   it('sends when the button is clicked', async () => {
     const { input, sendButton, onSend } = setup()
     await userEvent.type(input, 'Hi')

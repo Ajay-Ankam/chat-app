@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { formatFullDate, formatTime } from '../../utils/formatTime'
 import { Avatar } from '../Avatar'
 import { LikeButton } from '../LikeButton'
+import { MessageText } from '../MessageText'
 import styles from './MessageItem.module.css'
 
 function MessageItemComponent({ message, grouped = false, onLike }) {
@@ -40,7 +41,7 @@ function MessageItemComponent({ message, grouped = false, onLike }) {
         )}
         <p className={styles.text}>
           {grouped && <span className="visually-hidden">{user}: </span>}
-          {text}
+          <MessageText text={text} />
         </p>
       </div>
 
