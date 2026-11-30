@@ -1,17 +1,18 @@
 import { ChatHeader } from './components/ChatHeader'
 import { MessageInput } from './components/MessageInput'
+import { MessageList } from './components/MessageList'
 import { CHANNEL_NAME } from './constants/chat'
 import { useChat } from './hooks/useChat'
 import styles from './App.module.css'
 
 function App() {
-  const { sendMessage } = useChat()
+  const { messages, sendMessage, likeMessage } = useChat()
 
   return (
     <div className={styles.page}>
       <main className={styles.chat}>
         <ChatHeader channel={CHANNEL_NAME} />
-        <div className={styles.thread} />
+        <MessageList messages={messages} onLike={likeMessage} />
         <MessageInput channel={CHANNEL_NAME} onSend={sendMessage} />
       </main>
     </div>

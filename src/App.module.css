@@ -29,8 +29,3 @@
     box-shadow: none;
   }
 }
-
-.thread {
-  flex: 1;
-  min-height: 0;
-}
