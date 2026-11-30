@@ -1,4 +1,10 @@
-import { ActionTypes, chatReducer, createMessage, initialChatState } from './chatReducer'
+import {
+  ActionTypes,
+  chatReducer,
+  createMessage,
+  initialChatState,
+  sanitizeChatState,
+} from './chatReducer'
 
 const msg = (overrides = {}) =>
   createMessage({ text: 'hi', user: 'Alan', createdAt: 1, id: 'a', ...overrides })
@@ -30,6 +36,24 @@ describe('chatReducer', () => {
     const start = { messages: [msg()] }
     chatReducer(start, { type: ActionTypes.MESSAGE_LIKED, payload: { id: 'a' } })
     expect(start.messages[0].likes).toBe(0)
+  })
+
+  it('clears all messages', () => {
+    const state = chatReducer({ messages: [msg()] }, { type: ActionTypes.CHAT_CLEARED })
+    expect(state.messages).toEqual([])
+  })
+
+  it('hydrates only valid messages from untrusted data', () => {
+    const state = chatReducer(initialChatState, {
+      type: ActionTypes.STATE_HYDRATED,
+      payload: { messages: [msg(), { id: 1 }, null, { ...msg({ id: 'c' }), likes: -1 }] },
+    })
+    expect(state.messages.map((m) => m.id)).toEqual(['a'])
+  })
+
+  it('falls back to empty state for malformed data', () => {
+    expect(sanitizeChatState('garbage')).toBe(initialChatState)
+    expect(sanitizeChatState({ messages: 'nope' })).toBe(initialChatState)
   })
 
   it('returns the same state for unknown actions', () => {

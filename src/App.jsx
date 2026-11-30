@@ -6,12 +6,16 @@ import { useChat } from './hooks/useChat'
 import styles from './App.module.css'
 
 function App() {
-  const { messages, sendMessage, likeMessage } = useChat()
+  const { messages, sendMessage, likeMessage, clearChat } = useChat()
 
   return (
     <div className={styles.page}>
       <main className={styles.chat}>
-        <ChatHeader channel={CHANNEL_NAME} />
+        <ChatHeader
+          channel={CHANNEL_NAME}
+          messageCount={messages.length}
+          onClear={clearChat}
+        />
         <MessageList messages={messages} onLike={likeMessage} />
         <MessageInput channel={CHANNEL_NAME} onSend={sendMessage} />
       </main>
