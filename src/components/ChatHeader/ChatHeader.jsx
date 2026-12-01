@@ -1,11 +1,47 @@
 import { USERS } from '../../constants/users'
+import { ConnectionStatus } from '../../hooks/useSocketChat'
 import { Avatar } from '../Avatar'
 import { TrashIcon } from '../icons'
 import styles from './ChatHeader.module.css'
 
-export function ChatHeader({ channel, messageCount = 0, onClear }) {
+const LOCAL = { mode: 'local' }
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+function StatusLine({ connection, messageCount }) {
+  const messages = plural(messageCount, 'message')
+
+  if (connection.mode !== 'realtime') {
+    return `${plural(USERS.length, 'member')} · ${messages}`
+  }
+
+  const { status, online } = connection
+  const tone = {
+    [ConnectionStatus.CONNECTED]: styles.live,
+    [ConnectionStatus.CONNECTING]: styles.pending,
+    [ConnectionStatus.DISCONNECTED]: styles.offline,
+  }[status]
+
+  const label = {
+    [ConnectionStatus.CONNECTED]: `Live · ${online} online · ${messages}`,
+    [ConnectionStatus.CONNECTING]: 'Connecting…',
+    [ConnectionStatus.DISCONNECTED]: 'Offline · reconnecting…',
+  }[status]
+
+  return (
+    <span className={styles.status}>
+      <span className={`${styles.dot} ${tone}`} aria-hidden="true" />
+      {label}
+    </span>
+  )
+}
+
+export function ChatHeader({ channel, messageCount = 0, connection = LOCAL, onClear }) {
+  const isRealtime = connection.mode === 'realtime'
+
   const handleClear = () => {
-    if (window.confirm('Clear all messages in this chat? This cannot be undone.')) {
+    const scope = isRealtime ? `for everyone in #${channel}` : 'in this chat'
+    if (window.confirm(`Clear all messages ${scope}? This cannot be undone.`)) {
       onClear()
     }
   }
@@ -18,9 +54,8 @@ export function ChatHeader({ channel, messageCount = 0, onClear }) {
         </span>
         <div>
           <h1 className={styles.title}>{channel}</h1>
-          <p className={styles.subtitle}>
-            {USERS.length} members · {messageCount}{' '}
-            {messageCount === 1 ? 'message' : 'messages'}
+          <p className={styles.subtitle} role="status">
+            <StatusLine connection={connection} messageCount={messageCount} />
           </p>
         </div>
       </div>

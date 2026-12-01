@@ -132,6 +132,17 @@ describe('MessageInput', () => {
     expect(screen.getAllByRole('option')).toHaveLength(5)
   })
 
+  it('keeps typing but blocks sending while offline', async () => {
+    const onSend = vi.fn(() => true)
+    render(<MessageInput onSend={onSend} channel="general" offline />)
+    const input = screen.getByRole('textbox', { name: /message #general/i })
+
+    await userEvent.type(input, 'queued{Enter}')
+    expect(onSend).not.toHaveBeenCalled()
+    expect(input).toHaveValue('queued')
+    expect(screen.getByRole('button', { name: /send message/i })).toBeDisabled()
+  })
+
   it('sends when the button is clicked', async () => {
     const { input, sendButton, onSend } = setup()
     await userEvent.type(input, 'Hi')

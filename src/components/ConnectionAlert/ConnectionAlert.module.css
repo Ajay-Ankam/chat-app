@@ -1,0 +1,13 @@
+.alert {
+  padding: var(--space-2) var(--space-6);
+  border-bottom: 1px solid #fecdd3;
+  background: var(--color-like-soft);
+  color: #be123c;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 480px) {
+  .alert {
+    padding: var(--space-2) var(--space-4);
+  }
+}

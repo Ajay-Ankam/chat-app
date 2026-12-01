@@ -10,7 +10,7 @@ import styles from './MessageInput.module.css'
 
 const COUNTER_THRESHOLD = 0.8
 
-export function MessageInput({ onSend, channel }) {
+export function MessageInput({ onSend, channel, offline = false }) {
   const [value, setValue] = useState('')
   const [isEmojiOpen, setEmojiOpen] = useState(false)
   const [mention, setMention] = useState(null) // { query, start } | null
@@ -29,7 +29,8 @@ export function MessageInput({ onSend, channel }) {
   const emojiPickerId = `${id}-emoji`
   const mentionListId = `${id}-mentions`
 
-  const canSend = value.trim().length > 0
+  // While offline the user can keep typing; only sending is paused.
+  const canSend = value.trim().length > 0 && !offline
   const showCounter = value.length >= MAX_MESSAGE_LENGTH * COUNTER_THRESHOLD
   const mentionMatches = mention ? filterUsers(mention.query) : []
   const isMentionOpen = mentionMatches.length > 0
@@ -179,7 +180,9 @@ export function MessageInput({ onSend, channel }) {
           onSelect={handleSelect}
           onKeyDown={handleKeyDown}
           onBlur={() => setMention(null)}
-          placeholder={`Message #${channel}`}
+          placeholder={
+            offline ? 'Offline — sending resumes when reconnected' : `Message #${channel}`
+          }
           maxLength={MAX_MESSAGE_LENGTH}
           rows={1}
           aria-describedby={hintId}
