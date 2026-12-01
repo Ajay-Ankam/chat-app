@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MessageInput } from './MessageInput'
 
@@ -88,15 +88,40 @@ describe('MessageInput', () => {
     expect(input).toHaveValue('@Bob ')
   })
 
-  it('closes suggestions on Escape and picks with the mouse', async () => {
+  it('closes suggestions on Escape and keeps them closed while typing that mention', async () => {
     const { input } = setup()
     await userEvent.type(input, '@')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
 
     await userEvent.type(input, 'E')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('picks a suggestion with the mouse', async () => {
+    const { input } = setup()
+    await userEvent.type(input, '@E')
     await userEvent.click(screen.getByRole('option', { name: 'Elin' }))
     expect(input).toHaveValue('@Elin ')
+  })
+
+  it('keeps a dismissed mention list closed until that mention ends', async () => {
+    const { input, onSend } = setup()
+    // Simulate a paste: the value changes without per-key events.
+    fireEvent.change(input, { target: { value: 'Ping @Carol' } })
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    // A late select event (as browsers fire after paste/keyup) must not reopen it.
+    fireEvent.select(input)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await userEvent.keyboard('{Enter}')
+    expect(onSend).toHaveBeenCalledWith('Ping @Carol')
+
+    // A new "@" token opens the list again.
+    await userEvent.type(input, 'hey @')
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
   it('opens the member list from the @ button', async () => {

@@ -19,6 +19,9 @@ export function MessageInput({ onSend, channel }) {
   const textareaRef = useRef(null)
   const emojiAreaRef = useRef(null)
   const pendingCaret = useRef(null)
+  // Start index of an "@" token the user dismissed with Escape. It stays closed
+  // until that token ends — otherwise a late onSelect (e.g. after a paste) reopens it.
+  const dismissedMentionStart = useRef(null)
 
   const id = useId()
   const inputId = `${id}-input`
@@ -49,7 +52,10 @@ export function MessageInput({ onSend, channel }) {
   )
 
   const syncMention = (text, caret) => {
-    const next = getMentionQuery(text, caret)
+    let next = getMentionQuery(text, caret)
+    if (!next) dismissedMentionStart.current = null
+    else if (next.start === dismissedMentionStart.current) next = null
+
     if (next?.query !== mention?.query) setActiveIndex(0)
     setMention(next)
   }
@@ -134,6 +140,7 @@ export function MessageInput({ onSend, channel }) {
         case 'Escape':
           event.preventDefault()
           event.stopPropagation()
+          dismissedMentionStart.current = mention.start
           setMention(null)
           return
         default:
