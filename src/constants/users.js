@@ -1,4 +1,4 @@
-export const USERS = ['Alan', 'Bob', 'Carol', 'Dean', 'Elin']
+export { USERS } from '../../shared/protocol.js'
 
 export const USER_COLORS = {
   Alan: '#4f46e5',

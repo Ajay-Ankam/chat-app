@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { STORAGE_KEY } from '../constants/chat'
 import { USERS } from '../constants/users'
-import { useChat } from './useChat'
+import { useLocalChat as useChat } from './useLocalChat'
 
-describe('useChat', () => {
+describe('useLocalChat', () => {
   it('persists messages and restores them on the next mount', () => {
     const first = renderHook(() => useChat())
     act(() => {
